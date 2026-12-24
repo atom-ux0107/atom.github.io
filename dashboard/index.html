@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src https://sheets.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#04070a" />
+    <title>Lecture dashboard</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&display=swap" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #04070a;
+        --ink: #eef6f8;
+        --sub: #9db3ba;
+        --ice: #8fe3f7;
+        --sun: #ffc46b;
+        --line: rgba(143, 227, 247, 0.16);
+        --row: rgba(143, 227, 247, 0.07);
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      body {
+        color: var(--ink);
+        font:
+          15px/20px Geist,
+          system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+        font-weight: 400;
+      }
+      h2 {
+        font-size: 14px;
+        color: var(--sub);
+      }
+      .s {
+        color: var(--sub);
+        font-size: 14px;
+      }
+      .warn {
+        color: var(--sun);
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        touch-action: manipulation;
+        transition:
+          background-color 0.15s var(--ease),
+          transform 0.15s var(--ease);
+      }
+      button:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+      :focus-visible {
+        outline: 2px solid var(--ice);
+        outline-offset: 2px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .i {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      .btn {
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--row);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        white-space: nowrap;
+      }
+      .btn:hover,
+      .r:hover,
+      .cell:hover {
+        background: rgba(143, 227, 247, 0.16);
+      }
+      .btn.main {
+        background: var(--ice);
+        border-color: var(--ice);
+        color: #04191f;
+        font-weight: 500;
+      }
+      .btn.main:hover {
+        background: #b8eefb;
+      }
+      .btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .sq {
+        width: 44px;
+        padding: 0;
+        flex: none;
+      }
+      #app {
+        height: 100dvh;
+        padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+          max(20px, env(safe-area-inset-left));
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        gap: 12px;
+        max-width: 1760px;
+        margin: auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      header h1 {
+        font-size: 18px;
+        line-height: 24px;
+      }
+      #sync {
+        font-size: 14px;
+      }
+      .sp h2 {
+        flex: none;
+      }
+      .r.two_ {
+        height: 64px;
+        line-height: 20px;
+      }
+      .r.two_:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      #gate {
+        height: 100dvh;
+        display: grid;
+        place-content: center;
+        justify-items: start;
+        gap: 12px;
+        padding: 20px;
+        width: min(440px, 100%);
+        margin: auto;
+      }
+      #gate h1 {
+        font-size: 28px;
+        line-height: 36px;
+        font-weight: 300;
+      }
+      #gate > div {
+        width: 100%;
+      }
+      #gate .ft {
+        margin-top: 4px;
+      }
+      #gm {
+        min-height: 20px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(240px, 1fr) minmax(0, 2.1fr) minmax(240px, 1fr);
+        gap: 20px;
+        min-height: 0;
+      }
+      .pan {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 16px;
+        background: linear-gradient(165deg, rgba(143, 227, 247, 0.055), transparent 50%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+      #day {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      #list {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        margin-top: 12px;
+      }
+      .r {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        height: 48px;
+        margin-bottom: 4px;
+        border: 0;
+        border-radius: 10px;
+        padding: 0 12px;
+        background: var(--row);
+        text-align: left;
+        gap: 12px;
+      }
+      .r .t {
+        width: 44px;
+        flex: none;
+        color: var(--sub);
+      }
+      .r .x {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .r .s {
+        flex: none;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .r .x small {
+        color: var(--sub);
+        font-size: 13px;
+      }
+      .r.now .x small {
+        color: #0d3a45;
+      }
+      #list div.r .x {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        line-height: 18px;
+        font-size: 14px;
+      }
+      .r.now {
+        background: var(--ice);
+        color: #04191f;
+      }
+      .r.now .t,
+      .r.now .s {
+        color: #0d3a45;
+      }
+      .r.free {
+        background: none;
+        color: var(--sub);
+        cursor: default;
+        font-size: 14px;
+      }
+      .r.ok .x {
+        text-decoration: line-through;
+        color: var(--sub);
+      }
+      div.r {
+        padding-right: 2px;
+      }
+      .ck {
+        width: 44px;
+        height: 44px;
+        border: 0;
+        background: none;
+        display: grid;
+        place-items: center;
+        flex: none;
+        border-radius: 10px;
+        color: var(--sub);
+      }
+      .box {
+        width: 20px;
+        height: 20px;
+        border: 1.5px solid var(--sub);
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        color: #04191f;
+      }
+      .ok .box {
+        background: var(--sun);
+        border-color: var(--sun);
+      }
+      .box svg {
+        width: 14px;
+        height: 14px;
+        stroke-width: 2.5;
+        opacity: 0;
+      }
+      .ok .box svg {
+        opacity: 1;
+      }
+      #mid {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 12px;
+        min-height: 0;
+      }
+      .hold {
+        container-type: size;
+        display: grid;
+        place-items: center;
+        min-height: 0;
+      }
+      #core {
+        position: relative;
+        width: min(100cqw, 100cqh);
+        height: min(100cqw, 100cqh);
+        border: 0;
+        background: none;
+        border-radius: 50%;
+        padding: 0;
+        container-type: size;
+      }
+      #core:active {
+        transform: none;
+      }
+      #core canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #in {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        gap: 2px;
+      }
+      #clock {
+        font-size: 17cqw;
+        line-height: 1;
+        font-weight: 300;
+        letter-spacing: -0.04em;
+      }
+      #cap {
+        font-size: clamp(13px, 3.2cqw, 17px);
+        line-height: 1.35;
+        color: var(--ice);
+        max-width: 46cqw;
+        margin: auto;
+      }
+      #strip {
+        min-height: 112px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 8px;
+      }
+      .sp {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .now h3 {
+        font-size: 24px;
+        line-height: 28px;
+        font-weight: 500;
+      }
+      .one {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #say {
+        display: flex;
+        gap: 8px;
+      }
+      input,
+      textarea {
+        width: 100%;
+        min-height: 44px;
+        background: rgba(0, 0, 0, 0.4);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 16px;
+      }
+      textarea {
+        resize: none;
+      }
+      ::placeholder {
+        color: #8ea3aa;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        overflow: hidden;
+        flex-wrap: wrap;
+        height: 44px;
+      }
+      .chips .btn {
+        font-size: 14px;
+        padding: 0 12px;
+      }
+      #side {
+        display: grid;
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        min-height: 0;
+      }
+      #side .pan {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 8px;
+        overflow: hidden;
+      }
+      .fig {
+        font-size: 32px;
+        line-height: 36px;
+        font-weight: 300;
+      }
+      #side .day {
+        display: none;
+      }
+      .lv {
+        display: flex;
+        gap: 4px;
+      }
+      .lv i {
+        flex: 1;
+        height: 8px;
+        border-radius: 2px;
+        background: rgba(143, 227, 247, 0.14);
+      }
+      .lv i.f {
+        background: var(--ice);
+      }
+      .bar {
+        height: 3px;
+        border-radius: 2px;
+        background: rgba(143, 227, 247, 0.16);
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: var(--ice);
+        transform-origin: left;
+      }
+      nav {
+        display: flex;
+        justify-content: center;
+        gap: 4px;
+      }
+      nav button {
+        border: 0;
+        background: none;
+        border-radius: 12px;
+        min-width: 96px;
+        min-height: 52px;
+        padding: 4px;
+        font-size: 13px;
+        line-height: 16px;
+        color: var(--sub);
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 4px;
+      }
+      nav button:hover {
+        background: var(--row);
+        color: var(--ink);
+      }
+      dialog {
+        border: 1px solid rgba(143, 227, 247, 0.3);
+        border-radius: 20px;
+        padding: 20px;
+        color: var(--ink);
+        width: min(720px, calc(100vw - 24px));
+        max-width: none;
+        max-height: calc(100dvh - 24px);
+        overflow: auto;
+        background: linear-gradient(165deg, rgba(190, 240, 252, 0.14), rgba(143, 227, 247, 0.03) 45%), rgba(6, 14, 18, 0.4);
+        -webkit-backdrop-filter: blur(14px) saturate(1.5);
+        backdrop-filter: blur(14px) saturate(1.5);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.16),
+          0 24px 64px rgba(0, 0, 0, 0.6);
+      }
+      dialog::backdrop {
+        background: rgba(2, 5, 7, 0.35);
+      }
+      dialog[open] {
+        animation: up 0.28s var(--ease);
+      }
+      @keyframes up {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+      }
+      @media (prefers-reduced-transparency: reduce) {
+        dialog {
+          background: #0a151a;
+        }
+      }
+      .dh {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .dh h3 {
+        flex: 1;
+        font-size: 22px;
+        line-height: 28px;
+        font-weight: 500;
+        outline: 0;
+      }
+      .ft {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-top: 12px;
+      }
+      .ft .g {
+        flex: 1;
+      }
+      #mon {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 4px;
+      }
+      #mon > span {
+        text-align: center;
+        color: var(--sub);
+        font-size: 13px;
+      }
+      .cell {
+        height: clamp(44px, calc((100dvh - 250px) / 6), 72px);
+        padding: 4px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        background: var(--row);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+      }
+      .cell.out {
+        opacity: 0.45;
+      }
+      .cell.of {
+        background: none;
+        border-color: var(--line);
+        color: var(--sub);
+      }
+      .cell.td {
+        background: var(--ice);
+        color: #04191f;
+      }
+      .dots {
+        display: flex;
+        gap: 2px;
+        height: 5px;
+      }
+      .dots i {
+        width: 5px;
+        height: 5px;
+        border-radius: 1px;
+        background: var(--ice);
+      }
+      .cell.td .dots i {
+        background: #04191f;
+      }
+      .dots i.m,
+      .cell.td .dots i.m {
+        background: var(--sun);
+        border-radius: 50%;
+      }
+      .cell.td .dots i.m {
+        background: #8a4b00;
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 4px;
+        margin-bottom: 12px;
+      }
+      .tabs button {
+        border: 1px solid transparent;
+        border-radius: 10px;
+        background: var(--row);
+        min-height: 48px;
+        padding: 4px 0;
+        font-size: 13px;
+        line-height: 18px;
+      }
+      .tabs button[aria-pressed="true"] {
+        border-color: var(--ice);
+        background: rgba(143, 227, 247, 0.16);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      label {
+        display: block;
+        font-size: 14px;
+        color: var(--sub);
+        margin-bottom: 4px;
+      }
+      .cls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 8px;
+      }
+      .tg {
+        background: rgba(0, 0, 0, 0.4);
+        border-radius: 12px 12px 12px 4px;
+        padding: 12px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 14px;
+        margin-bottom: 12px;
+      }
+      @media (max-width: 999px), (max-aspect-ratio: 1/1) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: minmax(0, 1fr) auto;
+          gap: 12px;
+        }
+        #day {
+          display: none;
+        }
+        #side {
+          grid-template-rows: none;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 8px;
+        }
+        #side .day {
+          display: flex;
+        }
+        #side .pan {
+          padding: 12px;
+          min-height: 112px;
+          border-radius: 14px;
+        }
+        .fig {
+          font-size: 24px;
+          line-height: 28px;
+        }
+        #wm,
+        #fl {
+          display: none;
+        }
+      }
+      @media (max-width: 639px) {
+        #app {
+          padding-left: 12px;
+          padding-right: 12px;
+          gap: 8px;
+        }
+        main {
+          gap: 8px;
+        }
+        #mid {
+          gap: 8px;
+        }
+        #side {
+          grid-template-columns: 1fr 1fr;
+        }
+        #side .pan {
+          min-height: 76px;
+          padding: 8px 8px 8px 12px;
+          gap: 4px;
+        }
+        #side .lv i {
+          height: 5px;
+        }
+        nav {
+          gap: 0;
+        }
+        nav button {
+          flex: 1;
+          min-width: 0;
+          font-size: 12px;
+        }
+        #strip {
+          min-height: 104px;
+          padding: 12px;
+        }
+        .now h3 {
+          font-size: 20px;
+          line-height: 24px;
+        }
+        header h1 {
+          font-size: 16px;
+          line-height: 20px;
+        }
+        dialog {
+          padding: 14px;
+        }
+        .cls {
+          grid-template-columns: 1fr;
+        }
+        .dh {
+          margin-bottom: 12px;
+        }
+      }
+      @media (max-height: 640px) {
+        #side .pan {
+          padding: 8px 12px;
+        }
+        #app {
+          gap: 6px;
+          padding-top: 8px;
+          padding-bottom: 4px;
+        }
+        #side .bar {
+          display: none;
+        }
+      }
+      @media (max-height: 640px) and (max-width: 639px) {
+        #strip .pl {
+          display: none;
+        }
+        #strip {
+          min-height: 64px;
+        }
+        nav button {
+          min-height: 44px;
+        }
+        #side .pan {
+          min-height: 60px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <form id="gate" hidden>
+      <h1>Lecture dashboard</h1>
+      <p class="s">Sign in with the Google account that owns your lecture Sheet.</p>
+      <div id="gs">
+        <label for="gl">Link to your lecture Sheet</label
+        ><input id="gl" type="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/" />
+      </div>
+      <p class="warn" id="gm" role="status"></p>
+      <div class="ft">
+        <button class="btn main" id="gb"></button><button class="btn" type="button" id="ga">Other account</button
+        ><button class="btn" type="button" id="gc">Change Sheet</button>
+      </div>
+    </form>
+    <div id="app" hidden>
+      <header>
+        <div>
+          <h1 id="date"></h1>
+          <p class="s" id="pause"></p>
+        </div>
+        <button class="btn" id="sync" aria-live="polite"></button>
+      </header>
+      <main>
+        <section class="pan" id="day">
+          <h2>My day</h2>
+          <div id="list"></div>
+        </section>
+        <section id="mid">
+          <div class="hold">
+            <button id="core" aria-label="Give a command">
+              <canvas id="cv" aria-hidden="true"></canvas
+              ><span id="in"><span id="clock"></span><span id="cap" role="status"></span></span>
+            </button>
+          </div>
+          <div class="pan" id="strip"></div>
+        </section>
+        <section id="side">
+          <div class="pan day">
+            <h2>My day</h2>
+            <p class="one" id="nx"></p>
+            <button class="btn" data-open="day">Open</button>
+          </div>
+          <div class="pan">
+            <div class="sp">
+              <h2>Water</h2>
+              <button class="btn sq" id="wm" aria-label="One glass fewer">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+              </button>
+            </div>
+            <div class="sp">
+              <div class="fig" id="wn"></div>
+              <button class="btn sq" id="wp" aria-label="One more glass">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+              </button>
+            </div>
+            <div class="lv" id="lv"></div>
+          </div>
+          <div class="pan">
+            <div class="sp">
+              <h2>Focus</h2>
+              <button class="btn" id="fl"></button>
+            </div>
+            <div class="sp">
+              <div class="fig" id="ft"></div>
+              <button class="btn sq" id="fs"></button>
+            </div>
+            <div class="bar"><i id="fb"></i></div>
+          </div>
+          <div class="pan">
+            <div class="sp">
+              <h2>Remember</h2>
+              <span class="s one" id="rt"></span>
+            </div>
+            <p class="one" id="rn"></p>
+            <button class="btn" data-open="add">Add</button>
+          </div>
+        </section>
+      </main>
+      <nav aria-label="Open" id="nav"></nav>
+    </div>
+    <dialog id="dlg" aria-labelledby="dt"></dialog>
+    <script src="store.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
